@@ -225,7 +225,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   <p>Een stroomstoot heeft Nijmegen platgelegd. Jij bent de enige monteur die nog wakker is. Rijd rond, kies je klussen en krijg de stad weer aan.</p>
   <p class="draaiHint">Speel liggend. Draai je telefoon een kwartslag, rechtop kun je niet spelen.</p>
   <div class="naamrij"><input id="naam" maxlength="20" enterkeyhint="go" placeholder="Je naam" autocomplete="off" aria-label="Je naam, zodat de mensen in de stad je kennen"><button id="go">Start je dienst</button></div>
-  <small>Proefversie 0.9.1. Nu met geluid, spoedklussen en een gereedschapskist.</small>
+  <small>Proefversie 0.9.2. Nu met geluid, spoedklussen en een gereedschapskist.</small>
  </div>
 </div>
 
@@ -1518,7 +1518,7 @@ function openWerk(msg){
 }
 const SNACK={
  kroket:{n:'Kroket',p:3,kl:'#c8772e',u:'Eén fout antwoord valt weg. Daarna zakt hij in je maag en rijdt je bus 20 seconden langzamer.'},
- appel:{n:'Appel',p:4,kl:'#7dbb4a',u:'Eén fout antwoord valt weg. Lekker fris, dus je rijdt gewoon door.'},
+ appel:{n:'Appel',p:7,kl:'#7dbb4a',u:'Eén fout antwoord valt weg. Lekker fris, dus je rijdt gewoon door.'},
 };
 const opZak=()=>['appel','kroket'].map(s=>{const n=save.snacks.filter(x=>x===s).length;return n?`${n} ${s==='appel'?(n>1?'appels':'appel'):(n>1?'kroketten':'kroket')}`:''}).filter(Boolean).join(' en ');
 function openSnack(){
@@ -1641,18 +1641,18 @@ $('plekIn').addEventListener('click',e=>{
 });
 
 // ============ SLIM HERHALEN (0.8) ============
-// Fout bij een symbool? Dan gaat het in de vergeetbak. Na elke 2 klussen belt een oude klant met een spoedklus.
+// Fout bij een symbool? Dan gaat het in de vergeetbak. Hooguit eens per 3 klussen belt een oude klant met een spoedklus, alleen als je iets fout had.
 // Een symbool gaat pas uit de bak als je het twee keer goed hebt, met tijd ertussen.
 const vergeet=id=>{if(!id||!SYM[id])return;save.bak[id]={box:1,na:voortgang()+1};bewaar()};
-function telKlus(){save.spTel=(save.spTel||0)+1;if(save.spTel>=2&&!save.spoed){save.spTel=0;maakSpoed()}bewaar()}
+// 0.9.2: hooguit één spoedklus per 3 klussen, en alleen als er echt iets in de vergeetbak zit
+function telKlus(){save.spTel=(save.spTel||0)+1;if(save.spTel>=3&&!save.spoed&&maakSpoed())save.spTel=0;bewaar()}
 function maakSpoed(){
  const nu=voortgang(),due=Object.keys(save.bak).filter(id=>save.bak[id].na<=nu);
- let id=due.length?due[Math.random()*due.length|0]:null;const onderhoud=!id;
- if(!id){const p=WIJK.filter(w=>save.kast.includes(w.id)).flatMap(w=>w.ids);if(!p.length)return;id=p[Math.random()*p.length|0]}
+ if(!due.length)return false;const id=due[Math.random()*due.length|0],onderhoud=false;
  const net=K&&K.id,w=WIJK.find(w=>w.ids.includes(id)),alle=KLUS.filter(k=>save.done.includes(k.id)),kl=alle.length>1?alle.filter(k=>k.id!==net):alle,eigen=kl.filter(k=>k.w===w.id),bron=eigen.length?eigen:kl;
- if(!bron.length)return;
+ if(!bron.length)return false;
  const k=bron[Math.random()*bron.length|0];
- save.spoed={sym:id,k:k.id,r:Math.random()<.5?0:1,onderhoud,gebeld:0,zin:Math.random()*3|0};bewaar();
+ save.spoed={sym:id,k:k.id,r:Math.random()<.5?0:1,onderhoud,gebeld:0,zin:Math.random()*3|0};bewaar();return true;
 }
 let spC=null,spS='';
 function spoedK(){
@@ -1724,7 +1724,7 @@ function naarBus(){
  setTimeout(volgendeBel,900);
 }
 function klaar(){
- if(K.spoed){spoedKlaar();telKlus();return}
+ if(K.spoed){spoedKlaar();return}
  save.done.push(K.id);bewaar();licht(K,false);actief=null;telKlus();
  const fooi=Math.max(5,20-5*kfout);save.geld+=fooi;bewaar();meter();
  $('plaat').innerHTML=plaat(K,true);
