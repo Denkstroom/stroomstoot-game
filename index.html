@@ -70,7 +70,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #uitzicht{background:var(--nacht)}
 #uitzicht.open{display:flex}
 #uitzicht .vlakK{position:relative;flex:1}
-#uitzicht canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+#uitzicht canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#uitzicht .zoomknop{position:absolute;left:12px;bottom:12px;display:flex;flex-direction:column;gap:8px}
+#uitzicht .zoomknop button{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;font-size:26px;line-height:1;background:var(--vlak);color:var(--licht)}
 #uitzicht .zij{width:min(280px,36vw);height:100%;background:var(--vlak);padding:58px 14px 12px;display:flex;flex-direction:column;gap:6px}
 #uitzicht h2{font-size:28px;color:var(--licht)}
 #uitzicht .uitl{margin:0;color:var(--zacht);font-size:14px;line-height:1.3}
@@ -85,7 +87,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .mvraag{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
 .mvraag button{background:var(--licht);display:grid;place-items:center;padding:8px 4px;border-radius:18px}
 .mvraag svg{width:52px;height:68px;stroke:var(--pet);stroke-width:3;fill:none;stroke-linecap:round}
-.mvraag button.goed{background:#ccfff4}.mvraag button.fout{opacity:.35}
+.mvraag button.goed{background:#ccfff4}.mvraag button.fout{background:#ffc9a3;opacity:1}
 #start .draaiHint{color:var(--or);font-weight:700;margin:0 0 12px}
 #uit{display:none;font-size:18px;padding:10px 26px}
 #osm{position:fixed;left:8px;bottom:4px;font-size:11px;color:var(--zacht);opacity:.7;z-index:2}
@@ -131,18 +133,19 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .vraag{font-weight:700;margin:0 0 10px;font-size:17px}
 .opties{display:grid;gap:8px}
 .opties button{background:var(--vlak2);color:var(--tekst);text-align:left;border-radius:18px;font-weight:400;font-size:15.5px;padding:10px 16px;line-height:1.35}
-.opties button.fout{opacity:.5;text-decoration:line-through}
+.opties button.fout,.opties button.fout:disabled{background:#fa6c00;color:#fff;opacity:1}
 .opties button.fout::before{content:"✕  ";font-weight:700}
 .opties button.goed{background:#007a60;color:#fff;opacity:1}
 .opties button.goed::before{content:"✓  ";font-weight:700}
 .opties button:disabled{cursor:default}
 .opties button:disabled:not(.goed){opacity:.35}
+.opties button.fout:disabled:not(.goed){opacity:1}
 .opties.sym{grid-template-columns:repeat(3,minmax(0,1fr))}
 .opties.sym button{display:grid;place-items:center;padding:8px 4px;background:var(--licht)}
 .opties.sym svg{width:56px;height:74px;stroke:var(--pet);stroke-width:3;fill:none;stroke-linecap:round}
 .opties.sym svg text{fill:var(--pet);stroke:none;font-family:"Barlow Condensed"}
 .opties.sym button{position:relative}
-.opties.sym button.fout{opacity:.35;text-decoration:none}
+.opties.sym button.fout,.opties.sym button.fout:disabled{background:#ffc9a3;opacity:1}
 .opties.sym button.goed{background:#ccfff4}
 .opties.sym button.fout::before,.opties.sym button.goed::before{position:absolute;top:6px;right:10px;font-size:18px;color:var(--pet)}
 .terug{margin:12px 0 10px;padding:12px 14px 12px 56px;border-radius:8px 20px 20px 20px;font-size:15.5px;position:relative}
@@ -194,6 +197,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #meter .geld{background:var(--or);color:var(--nacht);border-radius:99px;padding:0 10px;font-weight:700;margin-left:4px}
 .winkel h3{font-size:26px;margin:18px 0 2px}
 .item{display:flex;align-items:center;gap:10px;background:var(--vlak2);border-radius:18px;padding:8px 10px 8px 12px;margin-bottom:8px}
+.item.nodig{background:#1d5566}
 .item .stip{width:26px;height:26px;border-radius:50%;flex:none;border:2px solid var(--pet)}
 .item span{flex:1;font-size:15px;line-height:1.25}
 .item span small{display:block;color:var(--zacht);font-size:13px}
@@ -286,7 +290,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 
 <div id="plek" class="laag"><div class="kaart" role="dialog" aria-label="Plek in de stad"><div id="plekIn"></div><button class="zacht" id="plekDicht">Terug naar de bus</button></div></div>
 
-<div id="uitzicht" class="laag" role="dialog" aria-label="Plattegrond van de stad"><div class="vlakK"><canvas id="groot"></canvas></div><div class="zij"><h2>Plattegrond</h2><p class="uitl">Tik op een plek. Dan wijst de oranje pijl je de weg en rijd je er zelf heen. Het stipje met de witte rand ben jij.</p><div id="doelen"></div><div class="acties"><button id="rijHeen" disabled>Kies eerst een plek</button><button class="zacht" id="uitzichtDicht">Terug naar de bus</button></div></div></div>
+<div id="uitzicht" class="laag" role="dialog" aria-label="Plattegrond van de stad"><div class="vlakK"><canvas id="groot" aria-label="Kaart. Sleep om te schuiven, knijp of gebruik plus en min om te zoomen."></canvas><div class="zoomknop"><button id="uzIn" aria-label="Inzoomen">+</button><button id="uzUit" aria-label="Uitzoomen">&minus;</button></div></div><div class="zij"><h2>Plattegrond</h2><p class="uitl">Tik op een plek. De oranje lijn is de snelste route, zonder doodlopende straten. Zoom in met twee vingers of met de plus. Het pijltje ben jij.</p><div id="doelen"></div><div class="acties"><button id="rijHeen" disabled>Kies eerst een plek</button><button class="zacht" id="uitzichtDicht">Terug naar de bus</button></div></div></div>
 
 <div id="scene" class="laag"><div id="plaat"></div><div id="paneel"></div></div>
 
@@ -887,12 +891,23 @@ const PLEK=[
 ];
 // ============ GEREEDSCHAP (0.8): je geld krijgt een doel, en elk stuk speelt een vakklus vrij ============
 const GEREED=[
- {id:'duspol',n:'Duspol',p:15,u:'Toont aan dat er echt geen spanning meer op staat. Test hem altijd eerst op een plek waar wél spanning staat.'},
- {id:'multimeter',n:'Multimeter',p:40,u:'Meet spanning en weerstand. Hiermee zoek je storingen met de watervalmethode.'},
- {id:'stroomtang',n:'Stroomtang',p:60,u:'Meet stroom zonder dat je een draad los hoeft te halen. Om één ader tegelijk.'},
- {id:'isolatie',n:'Isolatieweerstandsmeter',p:90,u:'Meet of de isolatie van een motor of kabel nog goed is.'},
- {id:'tijdrelais',n:'Tijdrelais-set',p:120,u:'Voor een ster-driehoekschakeling. Het tijdrelais zet de motor na een paar seconden van ster naar driehoek.'},
+ {id:'duspol',n:'Duspol',p:0,start:1,u:'Toont aan dat er echt geen spanning meer op staat. Test hem altijd eerst op een plek waar wél spanning staat.'},
+ {id:'multimeter',n:'Multimeter',p:0,start:1,u:'Meet spanning en weerstand. Hiermee zoek je storingen met de watervalmethode.'},
+ {id:'tijdrelais',n:'Tijdrelais-set',p:50,hf:3,u:'Reserve-tijdrelais en een tester. In de Stationsbuurt draait alles op tijd.'},
+ {id:'stroomtang',n:'Stroomtang',p:70,hf:4,u:'Meet stroom zonder dat je een draad los hoeft te halen. Zo zie je of een beveiliging terecht afslaat.'},
+ {id:'isolatie',n:'Isolatieweerstandsmeter',p:90,hf:5,u:'Meet of de isolatie van een motor of kabel nog goed is.'},
 ];
+// 0.10: duspol en multimeter heb je vanaf het begin (een monteur zonder die twee bestaat niet).
+// Voor hoofdstuk 3, 4 en 5 heb je eerst nieuw gereedschap van Gert nodig: zo loopt je geld mee met de leerroute.
+const sleutel=h=>GEREED.find(g=>g.hf===h);
+const opSlot=()=>{const g=sleutel(hw());return g&&!heb(g.id)?g:null};
+const keesBekend=()=>KLUS.some(k=>k.kees&&save.done.includes(k.id))||save.kast.length>=4;
+const helm=()=>keesBekend()?'Kees':'Die man met de gele helm';
+const GERT={
+ tijdrelais:()=>`In de Stationsbuurt draait alles op tijdrelais. Deuren, de fietsenstalling, garagedeuren. Zonder tijdrelais-set kun je daar niks. ${helm()} kocht er vorige week ook een. Hij heeft de doos nooit opengemaakt.`,
+ stroomtang:()=>`In het Kronenburgerpark slaan de beveiligingen steeds af. Met een stroomtang meet je of dat terecht is, zonder een draad los te halen. ${helm()} stak gewoon zijn vinger in de kast om te voelen of er stroom liep. Niet doen, hè.`,
+ isolatie:()=>`In Oost draaien motoren, pompen en slagbomen. Of een motor lekt, zie je alleen met een isolatieweerstandsmeter. ${helm()} rook er altijd even aan. Ook niet doen.`,
+};
 // vakklussen: bij een klant die je al eens geholpen hebt (van), alleen met het juiste gereedschap
 const VAK=[
  {id:'vak_duspol',tool:'duspol',van:'cafe',naam:'Nieuwe koffiemachine van Mo',extra:'een dubbele espresso',boos:['Mijn klanten willen koffie.','Pas op met je vingers!','Hè hè.'],
@@ -1006,18 +1021,19 @@ const STAPNAAM={S:'Storing',M:'Melding',I:'Informatie',D:'Diagnose',O:'Oplossen'
 let save={done:[],klacht:0};
 try{const s=JSON.parse(localStorage.getItem('ssnacht2')||'null');if(s&&Array.isArray(s.done))save=s;
  else{const o=JSON.parse(localStorage.getItem('ssnacht1')||'null');if(o)['geld','kroket','heb','kleur'].forEach(k=>{if(o[k]!=null)save[k]=o[k]})}}catch(e){}
-save.geld=save.geld||0;save.kroket=save.kroket||0;if(save.mk==null)save.mk=-1;save.heb=save.heb||['groen'];save.kleur=save.kleur||'groen';
+save.geld=save.geld||0;save.kroket=save.kroket||0;if(save.mk==null)save.mk=-1;save.heb=save.heb||['groen','duspol','multimeter'];save.kleur=save.kleur||'groen';
 save.kast=save.kast||[];save.fq=save.fq||[];save.hfst=save.hfst||0;
 // 0.7: snacks (max 3) in plaats van één kroket; bezoekjes aan de wijkplekken; record van de stationsklok
 save.snacks=save.snacks||(save.kroket?['kroket']:[]);delete save.kroket;save.pv=save.pv||{};save.rec=save.rec||0;
 // 0.8: vergeetbak (slim herhalen), spoedklus, teller tot de volgende spoedklus, je naam
+['duspol','multimeter'].forEach(t=>{if(!save.heb.includes(t))save.heb.push(t)});
 save.bak=save.bak||{};save.spoed=save.spoed||null;save.spTel=save.spTel||0;save.naam=save.naam||'';
 const bewaar=()=>{try{localStorage.setItem('ssnacht2',JSON.stringify(save))}catch(e){}};
 // ---- wijken ----
 const hw=()=>{const w=WIJK.find(w=>!save.kast.includes(w.id));return w?w.id:7};   // huidig hoofdstuk (7 = alles aan)
 const wijk=id=>WIJK.find(w=>w.id===id);
 const wijkVan=(x,y)=>{let b=WIJK[0],bd=1e9;WIJK.forEach(w=>{const d=Math.hypot(x-w.c[0],y-w.c[1]);if(d<bd){bd=d;b=w}});return b.id};
-const beschikbaar=()=>[...(spoedK()?[spoedK()]:[]),...VAK.filter(v=>heb(v.tool)&&save.done.includes(v.van)&&!save.done.includes(v.id)),...KLUS.filter(k=>k.w===hw()&&!save.done.includes(k.id))];
+const beschikbaar=()=>[...(spoedK()?[spoedK()]:[]),...VAK.filter(v=>heb(v.tool)&&save.done.includes(v.van)&&!save.done.includes(v.id)),...(opSlot()?[]:KLUS.filter(k=>k.w===hw()&&!save.done.includes(k.id)))];
 const kastKlaar=()=>hw()<=6&&KLUS.filter(k=>k.w===hw()).every(k=>save.done.includes(k.id));
 const plekken=()=>PLEK.filter(q=>q.vanaf?hw()>=q.vanaf:(!q.w||(q.w===hw()&&kastKlaar())));
 const voortgang=()=>save.done.length+save.kast.length;
@@ -1211,6 +1227,7 @@ function bouwKaart(d){
     const gx0=Math.min(s.x1,s.x2)/CELL|0,gx1=Math.max(s.x1,s.x2)/CELL|0,gy0=Math.min(s.y1,s.y2)/CELL|0,gy1=Math.max(s.y1,s.y2)/CELL|0;
     for(let gx=gx0;gx<=gx1;gx++)for(let gy=gy0;gy<=gy1;gy++)(segGrid[gx+','+gy]||(segGrid[gx+','+gy]=[])).push(s)}}});
  roadPaths=Object.entries(byW).map(([w,p])=>({w:+w,p})).sort((a,b)=>b.w-a.w);
+ bouwRooster();
  const poly=a=>{const p=new Path2D();for(let i=0;i<a.length;i+=2)i?p.lineTo(a[i],a[i+1]):p.moveTo(a[i],a[i+1]);p.closePath();return p};
  water=d.wt.map(poly);parks=d.p.map(poly);
  // lantaarnpalen langs de straten (niet de smalle), om de 55 m
@@ -1329,6 +1346,9 @@ function teken(){
  // straatnamen
  ctx.font='600 10px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(156,196,200,.5)';
  const vak=[];M.lab.forEach(([n,x,y,w,a])=>{if(!(w>=8||PLEKKEN.has(n)))return;if(!(x>camx-60&&x<camx+cw+60&&y>camy-20&&y<camy+ch+20))return;const bw=ctx.measureText(n).width/2+6;if(vak.some(v=>Math.hypot(v[0]-x,v[1]-y)<v[2]+bw))return;vak.push([x,y,bw]);ctx.save();ctx.translate(x,y);ctx.rotate(a||0);ctx.fillText(n,0,3);ctx.restore()});
+ // de route: oranje stippellijn die meeloopt
+ werkRouteBij();
+ if(route){ctx.save();ctx.setLineDash([5,6]);ctx.lineDashOffset=-tijd*14;ctx.strokeStyle='rgba(250,108,0,.85)';ctx.lineWidth=2.4;lijnRoute(ctx,route.pts,(x,y)=>[x,y]);ctx.stroke();ctx.restore()}
  // vaste plekken: rustig, geen aandachtstrekkers
  plekken().forEach(q=>{if(!inBeeld(q.px,q.py,40))return;if(plekDoel===q){const p=1+Math.sin(tijd*4)*.12;ctx.strokeStyle='rgba(250,108,0,.6)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(q.px,q.py,14*p,0,7);ctx.stroke()}plekIcoon(ctx,q,q.px,q.py,1);ctx.fillStyle='rgba(255,240,200,.75)';ctx.font='600 7px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.fillText(q.n,q.px,q.py+15)});
  // klus-markers: actieve fel, rest klein
@@ -1352,14 +1372,53 @@ function teken(){
  const k=doelPunt();
  ctx.setTransform(dpr,0,0,dpr,0,0);
  if(k){const sx=(k.x-camx)*zoom,sy=(k.y-camy)*zoom,w=CW,h=CH;
-  if(sx<0||sy<0||sx>w||sy>h){const a=Math.atan2(sy-h/2,sx-w/2),m=46,ex=Math.max(m,Math.min(w-m,w/2+Math.cos(a)*w)),ey0=Math.max(m+40,Math.min(h-m-20,h/2+Math.sin(a)*h)),ey=ex<mini.clientWidth+50?Math.min(ey0,h-mini.clientHeight-80):ey0;
+  if(sx<0||sy<0||sx>w||sy>h){let tx=sx,ty=sy;if(route){const q=route.pts.find(([x,y])=>{const X=(x-camx)*zoom,Y=(y-camy)*zoom;return X<20||Y<20||X>w-20||Y>h-20});if(q){tx=(q[0]-camx)*zoom;ty=(q[1]-camy)*zoom}}
+   const a=Math.atan2(ty-h/2,tx-w/2),m=46,ex=Math.max(m,Math.min(w-m,w/2+Math.cos(a)*w)),ey0=Math.max(m+40,Math.min(h-m-20,h/2+Math.sin(a)*h)),ey=ex<mini.clientWidth+50?Math.min(ey0,h-mini.clientHeight-80):ex>w-260?Math.min(ey0,h-170):ey0;
    ctx.save();ctx.translate(ex,ey);ctx.rotate(a);ctx.fillStyle='#fa6c00';ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-8,-13);ctx.lineTo(-3,0);ctx.lineTo(-8,13);ctx.fill();ctx.restore();
-   ctx.fillStyle='#f4f2ee';ctx.font='600 13px "Baloo 2",sans-serif';ctx.textAlign='center';ctx.fillText(Math.round(Math.hypot(k.x-van.x,k.y-van.y))+' m',ex,ey+30)}}
+   ctx.fillStyle='#f4f2ee';ctx.font='600 13px "Baloo 2",sans-serif';ctx.textAlign='center';ctx.fillText(Math.round(route?route.len:Math.hypot(k.x-van.x,k.y-van.y))+' m',ex,ey+30)}}
  // joystick
  if(joy){ctx.fillStyle='rgba(250,249,247,.12)';ctx.beginPath();ctx.arc(joy.bx,joy.by,48,0,7);ctx.fill();
   const dx=joy.x-joy.bx,dy=joy.y-joy.by,l=Math.hypot(dx,dy),m=Math.min(l,48);ctx.fillStyle='rgba(250,249,247,.35)';ctx.beginPath();ctx.arc(joy.bx+(l?dx/l*m:0),joy.by+(l?dy/l*m:0),20,0,7);ctx.fill()}
  tekenMini();
 }
+
+// ============ ROUTE (0.10): de snelste weg over de straten, zonder doodlopende stukken ============
+// Rooster van 3 bij 3 meter: waar het busje kan rijden (zelfde breedte als de straten in het spel).
+const RC=3,RINF=4294967295,NB=[[1,0,2],[-1,0,2],[0,1,2],[0,-1,2],[1,1,3],[1,-1,3],[-1,1,3],[-1,-1,3]];
+let RW=0,RH=0,rij=null;const velden=new Map();
+function bouwRooster(){
+ RW=Math.ceil(M.w/RC);RH=Math.ceil(M.h/RC);const o=document.createElement('canvas');o.width=RW;o.height=RH;const c=o.getContext('2d');
+ c.scale(1/RC,1/RC);c.lineCap='round';c.lineJoin='round';c.strokeStyle='#fff';roadPaths.forEach(q=>{c.lineWidth=q.w+2;c.stroke(q.p)});
+ const px=c.getImageData(0,0,RW,RH).data;rij=new Uint8Array(RW*RH);for(let i=0;i<rij.length;i++)rij[i]=px[i*4+3]>=90?1:0;
+}
+function celBij(x,y){const cx=Math.round(x/RC),cy=Math.round(y/RC);
+ for(let r=0;r<16;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const X=cx+dx,Y=cy+dy;if(X>=0&&Y>=0&&X<RW&&Y<RH&&rij[Y*RW+X])return Y*RW+X}
+ return -1}
+// afstand van elk stukje straat tot het doel (één keer per doel uitgerekend)
+function veld(x,y){
+ const key=Math.round(x)+','+Math.round(y);if(velden.has(key))return velden.get(key);
+ const s=celBij(x,y),D=new Uint32Array(RW*RH).fill(RINF);
+ if(s>=0){D[s]=0;const B=[[s]];
+  for(let d=0;d<B.length;d++){const b=B[d];if(!b)continue;for(let j=0;j<b.length;j++){const i=b[j];if(D[i]!==d)continue;const X=i%RW,Y=(i/RW)|0;
+   for(let k=0;k<8;k++){const nx=X+NB[k][0],ny=Y+NB[k][1];if(nx<0||ny<0||nx>=RW||ny>=RH)continue;const n=ny*RW+nx;if(!rij[n])continue;const nd=d+NB[k][2];if(nd<D[n]){D[n]=nd;(B[nd]||(B[nd]=[])).push(n)}}}B[d]=null}}
+ if(velden.size>3)velden.delete(velden.keys().next().value);
+ const v={D,x,y};velden.set(key,v);return v}
+// route van (x,y) naar het doel: lijst punten in meters, plus de lengte
+function routeVan(v,x,y){
+ if(!v)return null;let i=celBij(x,y);if(i<0||v.D[i]===RINF)return null;
+ const pts=[[x,y]];let n=0;
+ while(v.D[i]>0&&n++<5000){const X=i%RW,Y=(i/RW)|0;let best=i,bd=v.D[i];
+  for(let k=0;k<8;k++){const nx=X+NB[k][0],ny=Y+NB[k][1];if(nx<0||ny<0||nx>=RW||ny>=RH)continue;const m=ny*RW+nx;if(v.D[m]<bd){bd=v.D[m];best=m}}
+  if(best===i)break;i=best;if(n%3===0)pts.push([(i%RW)*RC,((i/RW)|0)*RC])}
+ pts.push([v.x,v.y]);let len=0;for(let j=1;j<pts.length;j++)len+=Math.hypot(pts[j][0]-pts[j-1][0],pts[j][1]-pts[j-1][1]);
+ return{pts,len}}
+let route=null,routeT=-1,routeDoel='';
+function werkRouteBij(){
+ const k=doelPunt();if(!k||!rij){route=null;return}
+ const key=k.x+','+k.y;if(key===routeDoel&&tijd-routeT<.25)return;routeDoel=key;routeT=tijd;
+ route=routeVan(veld(k.x,k.y),van.x,van.y);
+}
+function lijnRoute(c,pts,tf){c.beginPath();pts.forEach(([x,y],j)=>{const [X,Y]=tf(x,y);j?c.lineTo(X,Y):c.moveTo(X,Y)})}
 
 // ============ PLEK-ICOONTJES ============
 function plekIcoon(c,q,x,y,sc){
@@ -1398,6 +1457,7 @@ function tekenMini(){
  const bs=beschikbaar();new Set([...alle(),...bs]).forEach(q=>{if(!save.done.includes(q.id)&&!bs.includes(q))return;const [x,y]=pt(q.x,q.y);if(save.done.includes(q.id)){const g=mctx.createRadialGradient(x,y,2,x,y,150*k);g.addColorStop(0,'rgba(255,179,71,.45)');g.addColorStop(1,'rgba(255,179,71,0)');mctx.fillStyle=g;mctx.fillRect(x-150*k,y-150*k,300*k,300*k);return}
   mctx.fillStyle=q.id===actief?'#fa6c00':'#8a3a22';mctx.beginPath();mctx.arc(x,y,(q.id===actief?6:4)*dpr,0,7);mctx.fill()});
  plekken().forEach(q=>{const [x,y]=pt(q.px,q.py);plekIcoon(mctx,q,x,y,.7*dpr)});
+ if(route){mctx.save();mctx.strokeStyle='rgba(250,108,0,.9)';mctx.lineWidth=2*dpr;mctx.lineJoin='round';lijnRoute(mctx,route.pts,pt);mctx.stroke();mctx.restore()}
  // busje als pijltje
  mctx.save();mctx.translate(mw/2,mh/2);mctx.rotate(van.a);mctx.fillStyle=busKleur();mctx.strokeStyle='#faf9f7';mctx.lineWidth=1.5*dpr;
  mctx.beginPath();mctx.moveTo(8*dpr,0);mctx.lineTo(-5*dpr,-5*dpr);mctx.lineTo(-2*dpr,0);mctx.lineTo(-5*dpr,5*dpr);mctx.closePath();mctx.fill();mctx.stroke();mctx.restore();
@@ -1415,40 +1475,61 @@ function uzLijst(){
  const r=$('rijHeen'),d=uzDoel();r.disabled=!d;r.textContent=d?`Rijd naar ${d.n}`:'Kies eerst een plek';
 }
 function uzDoel(){if(!uzKies)return null;const [t,id]=uzKies.split(':');if(t==='k'){const k=klus(id);return k&&{n:k.naam,k}}const q=PLEK.find(q=>q.id===id);return q&&{n:q.n,q}}
+let uzZ=1,uzCx=0,uzCy=0,uzV=null,uzRaf=0;
+// beeld van de plattegrond: f = meters naar pixels, (ox,oy) = waar de kaart begint
+function uzBeeld(){
+ const g=$('groot'),W=g.clientWidth,H=g.clientHeight,f0=Math.min(W/M.w,H/M.h)*.97,f=f0*uzZ;
+ const vast=(c,maat,scherm)=>maat*f<=scherm?maat/2:Math.max(scherm/2/f,Math.min(maat-scherm/2/f,c));
+ uzCx=vast(uzCx,M.w,W);uzCy=vast(uzCy,M.h,H);
+ return uzV={W,H,f0,f,ox:W/2-uzCx*f,oy:H/2-uzCy*f}}
+function uzZoom(fac,px,py){const v=uzV||uzBeeld();const mx=(px-v.ox)/v.f,my=(py-v.oy)/v.f;uzZ=Math.max(1,Math.min(7,uzZ*fac));const f2=v.f0*uzZ;uzCx=mx-(px-v.W/2)/f2;uzCy=my-(py-v.H/2)/f2;uzLater()}
+function uzLater(){if(!uzRaf)uzRaf=requestAnimationFrame(()=>{uzRaf=0;tekenUitzicht()})}
 function tekenUitzicht(){
- const g=$('groot'),c=g.getContext('2d'),W=g.clientWidth,H=g.clientHeight;g.width=W*dpr;g.height=H*dpr;
- const f=Math.min(W/M.w,H/M.h)*.97,ox=(W-M.w*f)/2,oy=(H-M.h*f)/2;
- c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#04202b';c.fillRect(0,0,W,H);
+ const g=$('groot'),c=g.getContext('2d'),{W,H,f,ox,oy}=uzBeeld();g.width=W*dpr;g.height=H*dpr;
+ const tf=(x,y)=>[ox+x*f,oy+y*f],zicht=(x,y,m)=>x>-m&&y>-m&&x<W+m&&y<H+m;
+ c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#021620';c.fillRect(0,0,W,H);
  c.setTransform(f*dpr,0,0,f*dpr,ox*dpr,oy*dpr);
  c.fillStyle='#04202b';c.fillRect(0,0,M.w,M.h);c.fillStyle='#0a2e2e';parks.forEach(p=>c.fill(p));c.fillStyle='#021620';water.forEach(p=>c.fill(p));
- c.lineCap='round';c.lineJoin='round';roadPaths.forEach(q=>{c.strokeStyle='#1a5262';c.lineWidth=q.w;c.stroke(q.p)});
- blds.forEach(b=>{c.fillStyle=b.lit>0?b.lc:'#124556';c.fill(b.fill)});
- // punten op het scherm, uit elkaar geduwd zodat niks over elkaar valt
+ c.lineCap='round';c.lineJoin='round';roadPaths.forEach(q=>{c.strokeStyle='#1a5262';c.lineWidth=Math.max(q.w,(uzZ>2?1.6:1.2)/f);c.stroke(q.p)});
+ // alleen de gebouwen in beeld
+ const x0=-ox/f,y0=-oy/f,x1=x0+W/f,y1=y0+H/f,gez=new Set();
+ for(let gx=(x0/CELL|0)-1;gx<=(x1/CELL|0);gx++)for(let gy=(y0/CELL|0)-1;gy<=(y1/CELL|0);gy++){const l=grid[gx+','+gy];if(l)l.forEach(b=>{if(!gez.has(b)){gez.add(b);c.fillStyle=b.lit>0?b.lc:'#124556';c.fill(b.fill)}})}
+ // gekozen plek: de snelste route over de straten
+ const d=uzDoel(),doel=d&&(d.k?{x:d.k.px,y:d.k.py}:{x:d.q.px,y:d.q.py}),rt=doel&&routeVan(veld(doel.x,doel.y),van.x,van.y);
  c.setTransform(dpr,0,0,dpr,0,0);
+ if(rt){c.strokeStyle='rgba(2,22,32,.8)';c.lineWidth=6;lijnRoute(c,rt.pts,tf);c.stroke();c.strokeStyle='#fa6c00';c.lineWidth=3;lijnRoute(c,rt.pts,tf);c.stroke()}
+ // straatnamen als je inzoomt
+ if(uzZ>=2.2){c.font='600 12px "Barlow Condensed",sans-serif';c.textAlign='center';c.fillStyle='rgba(204,248,255,.6)';const vk=[];
+  M.lab.forEach(([n,x,y,w,a])=>{if(!(w>=8||PLEKKEN.has(n)))return;const [X,Y]=tf(x,y);if(!zicht(X,Y,-10))return;const bw=c.measureText(n).width/2+8;if(vk.some(v=>Math.hypot(v[0]-X,v[1]-Y)<v[2]+bw))return;vk.push([X,Y,bw]);c.save();c.translate(X,Y);c.rotate(a||0);c.fillText(n,0,4);c.restore()})}
+ // wijknamen; die tellen mee als bezet, zodat namen van plekken er niet onder vallen
  c.font='700 15px "Barlow Condensed",sans-serif';c.textAlign='center';
- WIJK.forEach(w=>{const aan=save.kast.includes(w.id),nu=w.id===hw();c.fillStyle=aan?'#ffd27a':nu?'#faf9f7':'rgba(156,196,200,.55)';c.fillText(w.id+' '+w.n.toUpperCase(),ox+w.c[0]*f,oy+w.c[1]*f+26)});
- const pts=[...beschikbaar().map(k=>({t:'k',id:k.id,n:k.naam,k,x:ox+k.x*f,y:oy+k.y*f})),...plekken().map(q=>({t:'p',id:q.id,n:q.n,q,x:ox+q.px*f,y:oy+q.py*f}))];
- pts.forEach(p=>{p.ox=p.x;p.oy=p.y});
+ const bezet=[];
+ if(uzZ<3.5)WIJK.forEach(w=>{const aan=save.kast.includes(w.id),nu=w.id===hw(),t=w.id+' '+w.n.toUpperCase(),[X,Y]=tf(w.c[0],w.c[1]),tw=c.measureText(t).width;c.fillStyle=aan?'#ffd27a':nu?'#faf9f7':'rgba(156,196,200,.55)';c.fillText(t,X,Y+26);bezet.push([X-tw/2-2,Y+12,X+tw/2+2,Y+30])});
+ const pts=[...beschikbaar().map(k=>({t:'k',id:k.id,n:k.naam,k,mx:k.x,my:k.y})),...plekken().map(q=>({t:'p',id:q.id,n:q.n,q,mx:q.px,my:q.py}))]
+  .map(p=>{const [x,y]=tf(p.mx,p.my);return Object.assign(p,{x,y,ox:x,oy:y})}).filter(p=>zicht(p.x,p.y,20));
  const MIN=26;
- for(let it=0;it<40;it++)for(let a=0;a<pts.length;a++)for(let b=a+1;b<pts.length;b++){const A=pts[a],B=pts[b];let dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy);if(d>=MIN)continue;if(d<.01){dx=1;dy=0;d=1}const m=(MIN-d)/2;A.x-=dx/d*m;A.y-=dy/d*m;B.x+=dx/d*m;B.y+=dy/d*m}
- const bx=ox+van.x*f,by=oy+van.y*f;
- // labels: kies per punt de eerste plek waar ze niks raken
+ for(let it=0;it<40;it++)for(let a=0;a<pts.length;a++)for(let b=a+1;b<pts.length;b++){const A=pts[a],B=pts[b];let dx=B.x-A.x,dy=B.y-A.y,dd=Math.hypot(dx,dy);if(dd>=MIN)continue;if(dd<.01){dx=1;dy=0;dd=1}const m=(MIN-dd)/2;A.x-=dx/dd*m;A.y-=dy/dd*m;B.x+=dx/dd*m;B.y+=dy/dd*m}
+ const [bx,by]=tf(van.x,van.y);
  c.font='600 13px "Barlow Condensed",sans-serif';
- const bezet=pts.map(p=>[p.x-12,p.y-12,p.x+12,p.y+12]).concat([[bx-9,by-9,bx+9,by+9]]),raakt=r=>bezet.some(b=>r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1])||r[0]<2||r[2]>W-2||r[1]<2||r[3]>H-2;
+ pts.forEach(p=>bezet.push([p.x-12,p.y-12,p.x+12,p.y+12]));bezet.push([bx-10,by-10,bx+10,by+10]);
+ const raakt=r=>bezet.some(b=>r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1])||r[0]<2||r[2]>W-2||r[1]<2||r[3]>H-2;
  pts.forEach(p=>{const w=c.measureText(p.n).width,h=14;
-  const opt=[[p.x-w/2,p.y-14-h],[p.x+14,p.y-h/2],[p.x-w/2,p.y+14],[p.x-14-w,p.y-h/2],[p.x+12,p.y-12-h],[p.x-12-w,p.y-12-h],[p.x+12,p.y+12],[p.x-12-w,p.y+12]];
-  let o=opt.find(([x,y])=>!raakt([x,y,x+w,y+h]))||opt[0];p.lx=o[0];p.ly=o[1];bezet.push([o[0],o[1],o[0]+w,o[1]+h])});
+  const opt=[[p.x-w/2,p.y-14-h],[p.x+14,p.y-h/2],[p.x-w/2,p.y+14],[p.x-14-w,p.y-h/2],[p.x+12,p.y-12-h],[p.x-12-w,p.y-12-h],[p.x+12,p.y+12],[p.x-12-w,p.y+12],[p.x-w/2,p.y-28-h],[p.x-w/2,p.y+28]];
+  const o=opt.find(([x,y])=>!raakt([x,y,x+w,y+h]));p.lx=o?o[0]:null;p.ly=o?o[1]:null;if(o)bezet.push([o[0],o[1],o[0]+w,o[1]+h])});
  pts.forEach(p=>{if(Math.hypot(p.x-p.ox,p.y-p.oy)>2){c.strokeStyle='rgba(255,240,200,.5)';c.lineWidth=1;c.beginPath();c.moveTo(p.ox,p.oy);c.lineTo(p.x,p.y);c.stroke();c.fillStyle='#fff0c8';c.beginPath();c.arc(p.ox,p.oy,1.6,0,7);c.fill()}
   const kies=uzKies===p.t+':'+p.id;
-  if(kies){c.strokeStyle='#faf9f7';c.lineWidth=2.5;c.beginPath();c.arc(p.x,p.y,15,0,7);c.stroke()}
+  if(kies){c.strokeStyle='#fa6c00';c.lineWidth=3;c.beginPath();c.arc(p.x,p.y,15,0,7);c.stroke()}
   if(p.t==='k'){c.fillStyle='#fa6c00';c.beginPath();c.arc(p.x,p.y,9,0,7);c.fill()}else plekIcoon(c,p.q,p.x,p.y,1.15);
-  c.fillStyle=kies?'#faf9f7':'#fff0c8';c.textAlign='left';c.textBaseline='top';c.fillText(p.n,p.lx,p.ly)});
+  // naam alleen als er plek is (of als hij gekozen is)
+  if(p.lx!=null||kies){c.fillStyle=kies?'#ffb347':'#fff0c8';c.textAlign='left';c.textBaseline='top';c.fillText(p.n,p.lx??p.x+14,p.ly??p.y-7)}});
  c.textBaseline='alphabetic';
- c.fillStyle=busKleur();c.strokeStyle='#faf9f7';c.lineWidth=2;c.beginPath();c.arc(bx,by,7,0,7);c.fill();c.stroke();
+ // jij: het busje als pijltje, net als op de minikaart
+ c.save();c.translate(bx,by);c.rotate(van.a);c.fillStyle=busKleur();c.strokeStyle='#faf9f7';c.lineWidth=2;c.beginPath();c.moveTo(11,0);c.lineTo(-7,-7);c.lineTo(-3,0);c.lineTo(-7,7);c.closePath();c.fill();c.stroke();c.restore();
+ if(rt){const t=Math.round(rt.len/10)*10+' m rijden';c.font='600 14px "Baloo 2",sans-serif';const tw=c.measureText(t).width;c.fillStyle='rgba(2,22,32,.85)';c.beginPath();c.roundRect(W-tw-30,10,tw+20,28,14);c.fill();c.fillStyle='#ffd27a';c.textAlign='left';c.fillText(t,W-tw-20,29)}
  uzPunten=pts;
 }
 function openUitzicht(){
- $('uitzicht').classList.add('open');bezig=true;
+ $('uitzicht').classList.add('open');bezig=true;uzZ=1;uzCx=M.w/2;uzCy=M.h/2;
  uzKies=plekDoel?'p:'+plekDoel.id:(actief?'k:'+actief:null);
  uzLijst();tekenUitzicht();
 }
@@ -1463,7 +1544,7 @@ function meter(){
  const h=hw(),w=wijk(h);
  const stip=w?KLUS.filter(k=>k.w===h).map(k=>`<i class="${save.done.includes(k.id)?'aan':''}"></i>`).join('')+'<i class="kast"></i>':'';
  $('meter').innerHTML=(w?`<span class="hf">${h}</span>${esc(w.n)} ${stip}`:'Heel Nijmegen brandt')+(save.snacks.length?`<span class="kr">${save.snacks.length} ${save.snacks.length===1?'snack':'snacks'}</span>`:'')+`<span class="geld">€ ${save.geld}</span>`;
- $('telBadge').textContent=beschikbaar().length+(kastKlaar()?1:0)||'';
+ $('telBadge').textContent=beschikbaar().length+(kastKlaar()||opSlot()?1:0)||'';
 }
 function volgende(){return KLUS.find(k=>k.w===hw()&&!save.done.includes(k.id))}
 // wat de telefoon nu meldt: een nieuw hoofdstuk, de wijkkast of de volgende klant
@@ -1472,6 +1553,7 @@ function volgendeBel(){
  if(h<=6&&save.hfst<h){toonHoofdstuk();return}
  const sp=spoedK();if(sp&&!save.spoed.gebeld){save.spoed.gebeld=1;bewaar();toonBel(sp);return}
  if(h>6){bel.style.display='none';return}
+ if(opSlot()){toonGertBel();return}
  if(kastKlaar()){toonKastBel();return}
  toonBel(volgende());
 }
@@ -1479,8 +1561,15 @@ function toonHoofdstuk(){
  const w=wijk(hw());save.hfst=w.id;bewaar();meter();
  bel.innerHTML=`<b>Yvonne van de centrale · Hoofdstuk ${w.id}</b><p>${esc(YV[w.id](naam()))}</p><p><strong>${esc(w.n)}, ${esc(w.h.toLowerCase())}.</strong> <span class="bintro">${esc(w.intro)}</span>${NIEUW[w.id]?' '+NIEUW[w.id]:''}</p><div class="rij"><button id="kom">Laat de klussen zien</button><button class="zacht" id="ander">Eerst rondrijden</button></div>`;
  bel.style.display='block';verbergTip();
- $('kom').onclick=()=>{bel.style.display='none';openTel()};
+ $('kom').onclick=()=>{bel.style.display='none';opSlot()?toonGertBel():openTel()};
  $('ander').onclick=()=>{bel.style.display='none';toonTip()};
+}
+function naarGert(){plekDoel=PLEK.find(q=>q.id==='werk');actief=null;bel.style.display='none';$('telefoon').classList.remove('open')}
+function toonGertBel(){
+ const g=opSlot(),w=wijk(hw());
+ bel.innerHTML=`<b>Gert van de werkplaats belt</b><p>${esc(GERT[g.id]())}</p><p><strong>Haal eerst een ${esc(g.n.toLowerCase())} bij Gert, dan kun je ${esc(w.met)} in.</strong></p><div class="rij"><button id="kom">Rijd naar Gert</button><button class="zacht" id="ander">Straks</button></div>`;
+ bel.style.display='block';verbergTip();
+ $('kom').onclick=naarGert;$('ander').onclick=()=>{bel.style.display='none'};
 }
 function toonKastBel(){
  const w=wijk(hw()),q=PLEK.find(q=>q.w===w.id);
@@ -1503,18 +1592,20 @@ function openTel(){
  if(sp)html+=`<p class="hfkop spoedkop">${sp.spoed&&save.spoed.onderhoud?'Onderhoud':'Spoed'}</p>`+kaart(sp);
  if(w){
   html+=`<p class="hfkop">Hoofdstuk ${h} · ${esc(w.n)}</p><p class="sub">${esc(w.h)}. Kies zelf welke klus je eerst doet.</p>`;
-  html+=KLUS.filter(k=>k.w===h).map(k=>{const af=save.done.includes(k.id);return `<div class="klus ${af?'klaar':''}"><b>${esc(k.naam)}</b><em>${esc(k.plek)}${k.kees?' · Kees-klus':''}</em><p>${esc(k.wie)}. "${esc(k.bel)}"</p>${af?'':`<button data-k="${k.id}">${k.id===actief?'Hier ben ik mee bezig':'Deze pak ik'}</button>`}</div>`}).join('');
+  const sl=opSlot();if(sl)html+=`<div class="klus spoedrij"><b>Eerst naar Gert</b><em>Werkplaats onder de Waalbrug</em><p>Voor ${esc(w.met)} heb je een ${esc(sl.n.toLowerCase())} nodig. Gert heeft er een voor je.</p><button data-gert="1">Rijd naar Gert</button></div>`;
+  html+=KLUS.filter(k=>k.w===h).map(k=>{const af=save.done.includes(k.id);return `<div class="klus ${af||sl?'klaar':''}"><b>${esc(k.naam)}</b><em>${esc(k.plek)}${k.kees?' · Kees-klus':''}</em><p>${esc(k.wie)}. "${esc(k.bel)}"</p>${af||sl?'':`<button data-k="${k.id}">${k.id===actief?'Hier ben ik mee bezig':'Deze pak ik'}</button>`}</div>`}).join('');
   const kk=kastKlaar();
   html+=`<div class="klus kastrij ${kk?'':'dicht'}"><b>Wijkkast ${esc(w.n)}</b><em>${esc(w.kast.straat)}</em><p>${kk?`Herken alle ${w.ids.length} symbolen van dit hoofdstuk, dan gaat de hele wijk aan.`:'Gaat open als alle drie de klussen klaar zijn.'}</p>${kk?'<button data-kast="1">Rijd naar de wijkkast</button>':''}</div>`;
  }else html+='<p class="sub">Heel Nijmegen brandt weer. Rijd lekker rond, of pimp je bus.</p>';
  const vk=VAK.filter(v=>heb(v.tool)&&save.done.includes(v.van)&&!save.done.includes(v.id));
- html+=`<h3 class="wijkkop">Vakklussen</h3>`+(vk.length?vk.map(kaart).join(''):`<p class="sub">${GEREED.some(g=>heb(g.id))?'Geen vakklus open. Met nieuw gereedschap komen er meer.':'Koop gereedschap bij Gert in de werkplaats. Daarmee krijg je vakklussen.'}</p>`);
- html+='<h3 class="wijkkop">'+(KLUS.some(k=>k.kees&&save.done.includes(k.id))||save.kast.length>=4?'Wie is Kees?':'Wie is de man met de gele helm?')+'</h3><div class="wijken">'+KEES.map((s,i)=>`<span class="${save.kast.includes(i+1)?'aan':''}">${save.kast.includes(i+1)?esc(s.kop):'?'}</span>`).join('')+'</div>';
+ html+=`<h3 class="wijkkop">Vakklussen</h3>`+(vk.length?vk.map(kaart).join(''):`<p class="sub">${GEREED.some(g=>heb(g.id))?'Geen vakklus open. Met nieuw gereedschap komen er meer.':'Geen vakklus open.'}</p>`);
+ html+='<h3 class="wijkkop">'+(keesBekend()?'Wie is Kees?':'Wie is de man met de gele helm?')+'</h3><div class="wijken">'+KEES.map((s,i)=>`<span class="${save.kast.includes(i+1)?'aan':''}">${save.kast.includes(i+1)?esc(s.kop):'?'}</span>`).join('')+'</div>';
  html+='<h3 class="wijkkop">Wijken</h3><div class="wijken">'+WIJK.map(x=>`<span class="${save.kast.includes(x.id)?'aan':x.id===h?'nu':''}">${x.id} ${esc(x.n)}</span>`).join('')+'</div>';
  $('lijst').innerHTML=html;
  $('telefoon').classList.add('open');
 }
 $('lijst').addEventListener('click',e=>{
+ if(e.target.closest('button[data-gert]')){naarGert();return}
  if(e.target.closest('button[data-kast]')){plekDoel=PLEK.find(q=>q.w===hw());actief=null;bel.style.display='none';$('telefoon').classList.remove('open');return}
  const b=e.target.closest('button[data-k]');if(!b)return;actief=b.dataset.k;plekDoel=null;bel.style.display='none';toonTip();$('telefoon').classList.remove('open')});
 $('tel').onclick=openTel;$('telDicht').onclick=()=>$('telefoon').classList.remove('open');
@@ -1525,9 +1616,19 @@ plekKnop.onclick=()=>{if(!hier)return;(hier.w?openKast:{werk:openWerk,mariken:op
 const openPlek=html=>{$('plekIn').innerHTML=html;$('plek').classList.add('open');bezig=true};
 mini.onclick=()=>{if(speelt&&!bezig)openUitzicht()};mini.onkeydown=e=>{if(e.key==='Enter')mini.onclick()};
 $('uitzichtDicht').onclick=()=>{$('uitzicht').classList.remove('open');bezig=false};
-$('groot').addEventListener('pointerdown',e=>{const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
- let best=null,bd=30;uzPunten.forEach(p=>{const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=p}});
- if(best){uzKies=best.t+':'+best.id;uzLijst();tekenUitzicht()}});
+{const g=$('groot'),P=new Map();let sleep=false;
+ const plek=e=>{const r=g.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ g.addEventListener('pointerdown',e=>{g.setPointerCapture(e.pointerId);const [x,y]=plek(e);P.set(e.pointerId,{x,y});if(P.size===1)sleep=false;else sleep=true});
+ g.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const [x,y]=plek(e),v=uzV||uzBeeld();
+  if(P.size===1){const dx=x-p.x,dy=y-p.y;if(!sleep&&Math.hypot(dx,dy)<7)return;sleep=true;uzCx-=dx/v.f;uzCy-=dy/v.f;p.x=x;p.y=y;uzLater();return}
+  const [a,b]=[...P.values()],oud=Math.hypot(a.x-b.x,a.y-b.y);p.x=x;p.y=y;const nieuw=Math.hypot(a.x-b.x,a.y-b.y);
+  if(oud>10)uzZoom(nieuw/oud,(a.x+b.x)/2,(a.y+b.y)/2)});
+ const los=e=>{const p=P.get(e.pointerId);if(!p)return;P.delete(e.pointerId);
+  if(!sleep&&P.size===0&&e.type==='pointerup'){let best=null,bd=30;uzPunten.forEach(q=>{const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=q}});if(best){uzKies=best.t+':'+best.id;uzLijst();tekenUitzicht()}}};
+ g.addEventListener('pointerup',los);g.addEventListener('pointercancel',los);
+ g.addEventListener('wheel',e=>{e.preventDefault();const [x,y]=plek(e);uzZoom(e.deltaY<0?1.15:1/1.15,x,y)},{passive:false});
+ const midden=f=>{const v=uzV||uzBeeld();uzZoom(f,v.W/2,v.H/2)};$('uzIn').onclick=()=>midden(1.6);$('uzUit').onclick=()=>midden(1/1.6);
+}
 $('doelen').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;uzKies=b.dataset.d;uzLijst();tekenUitzicht()});
 $('rijHeen').onclick=()=>{const d=uzDoel();if(!d)return;
  if(d.k){actief=d.k.id;plekDoel=null;bel.style.display='none'}else plekDoel=d.q;
@@ -1540,8 +1641,12 @@ function openWerk(msg){
   const knop=w.win&&!h?'<button disabled>Te winnen</button>':w.k?(h?(inGebruik?'<button disabled>In gebruik</button>':`<button data-w="${w.id}">Gebruiken</button>`):(save.geld>=w.p?`<button data-w="${w.id}">Koop € ${w.p}</button>`:`<button disabled>€ ${w.p}</button>`))
    :(h?'<button disabled>Zit erop</button>':(save.geld>=w.p?`<button data-w="${w.id}">Koop € ${w.p}</button>`:`<button disabled>€ ${w.p}</button>`));
   return `<div class="item">${w.k?`<i class="stip" style="background:${w.k}"></i>`:'<i class="stip" style="background:#fa6c00;border-radius:6px"></i>'}<span>${w.n}${w.u||w.win?`<small>${w.u||(!h?w.win:'')}</small>`:''}</span>${knop}</div>`}).join('');
- const kist=GEREED.map(g=>{const h=heb(g.id);return `<div class="item"><i class="stip" style="background:#9cc4c8;border-radius:6px"></i><span>${g.n}<small>${g.u}</small></span>${h?'<button disabled>In je kist</button>':save.geld>=g.p?`<button data-g="${g.id}">Koop € ${g.p}</button>`:`<button disabled>€ ${g.p}</button>`}</div>`}).join('');
- openPlek(`<div class="winkel"><h2>Werkplaats van Gert</h2><p class="sub">Onder de Waalbrug. Gert met de gouden handen verkoopt alles, behalve snoertjes aan snoertjes. In je spaarpot zit € ${save.geld}.</p>${msg?`<div class="terug goed"><b>Gert</b>${esc(msg)}</div>`:''}<h3>Gereedschapskist</h3><p class="sit">Elk stuk gereedschap geeft je een vakklus bij een klant die je al kent. Met een volle kist mag je straks naar de Vierdaagse.</p>${kist}<h3>Pimp je bus</h3>${items}</div>`);
+ const sl=opSlot();
+ const kist=GEREED.map(g=>{const h=heb(g.id),nu=sl&&sl.id===g.id,extra=g.start?' Zit sinds je eerste dienst in je bus.':g.hf?` Nodig voor hoofdstuk ${g.hf}, ${wijk(g.hf).n}.`:'';
+  const knop=h?`<button disabled>${g.start?'In je bus':'In je kist'}</button>`:save.geld>=g.p?`<button data-g="${g.id}">Koop € ${g.p}</button>`:nu?`<button data-g="${g.id}">Neem mee voor € ${save.geld}</button>`:`<button disabled>€ ${g.p}</button>`;
+  return `<div class="item${nu?' nodig':''}"><i class="stip" style="background:${nu?'#fa6c00':'#9cc4c8'};border-radius:6px"></i><span>${g.n}<small>${g.u}${extra}</small></span>${knop}</div>`}).join('');
+ if(!msg&&sl)msg=GERT[sl.id]()+(save.geld<sl.p?` Je hebt maar € ${save.geld}? Geef maar, de stad moet aan.`:'');
+ openPlek(`<div class="winkel"><h2>Werkplaats van Gert</h2><p class="sub">Onder de Waalbrug. Gert met de gouden handen verkoopt alles, behalve snoertjes aan snoertjes. In je spaarpot zit € ${save.geld}.</p>${msg?`<div class="terug goed"><b>Gert</b>${esc(msg)}</div>`:''}<h3>Gereedschapskist</h3><p class="sit">Duspol en multimeter heb je al. Voor de Stationsbuurt, het Kronenburgerpark en Oost heb je nieuw gereedschap nodig. Elk stuk geeft je ook een vakklus bij een klant die je al kent.</p>${kist}<h3>Pimp je bus</h3>${items}</div>`);
 }
 const SNACK={
  kroket:{n:'Kroket',p:3,kl:'#c8772e',u:'Eén fout antwoord valt weg. Daarna zakt hij in je maag en rijdt je bus 20 seconden langzamer.'},
@@ -1638,9 +1743,10 @@ function toonMvraag(){
 $('plekIn').addEventListener('click',e=>{
  const wk=e.target.closest('button[data-w]');
  const gk=e.target.closest('button[data-g]');
- if(gk){const g=GEREED.find(q=>q.id===gk.dataset.g);if(heb(g.id)||save.geld<g.p)return;save.geld-=g.p;save.heb.push(g.id);bewaar();meter();
-  const v=VAK.find(x=>x.tool===g.id),kent=save.done.includes(v.van);
-  openWerk(`Mooi spul, ${naam()}. ${kent?`${v.wie} heeft er meteen werk voor. De vakklus staat in je telefoon.`:`Zodra je ${v.wie} geholpen hebt, heeft die er werk voor.`}`);return}
+ if(gk){const g=GEREED.find(q=>q.id===gk.dataset.g),sl=opSlot(),nu=sl&&sl.id===g.id;if(heb(g.id)||(save.geld<g.p&&!nu))return;save.geld=Math.max(0,save.geld-g.p);save.heb.push(g.id);bewaar();meter();
+  const v=VAK.find(x=>x.tool===g.id),kent=save.done.includes(v.van),w=nu&&wijk(hw());
+  openWerk(`Mooi spul, ${naam()}.${w?` Nu kun je ${w.met} in. De klussen staan in je telefoon.`:''} ${kent?`${v.wie} heeft er ook meteen werk voor, dat is een vakklus.`:`Zodra je ${v.wie} geholpen hebt, heeft die er werk voor.`}`);
+  if(nu){bel.style.display='none';plekDoel=null}return}
  if(wk){const w=WINKEL.find(q=>q.id===wk.dataset.w);if(!heb(w.id)){if(save.geld<w.p)return;save.geld-=w.p;save.heb.push(w.id)}if(w.k)save.kleur=w.id;bewaar();meter();openWerk();return}
  const sn=e.target.closest('button[data-snack]');
  if(sn){const s=SNACK[sn.dataset.snack];if(save.geld<s.p||save.snacks.length>=3)return;save.geld-=s.p;save.snacks.push(sn.dataset.snack);bewaar();meter();openSnack();return}
@@ -1649,7 +1755,7 @@ $('plekIn').addEventListener('click',e=>{
   document.querySelectorAll('#qvak .opties button').forEach(x=>{x.disabled=true;if(x.dataset.q===v[1])x.classList.add('goed');else if(x===qb)x.classList.add('fout')});
   if(ok){qz.goed++;save.geld+=Q.per}bewaar();meter();
   const laatste=qz.i>=Q.n-1;
-  $('qfb').innerHTML=(ok?`<div class="terug goed"><b>Goed gezien</b>${esc(v[3])}</div>`:`<div class="terug mis"><b>Tip</b>Het goede antwoord is groen. ${esc(v[3])}</div>`)+(laatste?qzKlaar():'<button id="qVerder">Volgende vraag</button>');
+  $('qfb').innerHTML=(ok?`<div class="terug goed"><b>Goed gezien</b>${esc(v[3])}</div>`:`<div class="terug mis"><b>Tip</b>${esc(v[3])}</div>`)+(laatste?qzKlaar():'<button id="qVerder">Volgende vraag</button>');
   $('qfb').scrollIntoView({block:'nearest',behavior:'smooth'});return}
  if(e.target.id==='qVerder'&&qz){qz.i++;toonQ();return}
  if(e.target.id==='klokStart'){save.pv.klok=voortgang();bewaar();kl={t:30,goed:0,id:null};klokVraag();kl.iv=setInterval(()=>{if(!kl)return;kl.t--;const el=$('ktijd');if(el)el.textContent=kl.t;if(kl.t<=0)klokStop()},1000);return}
@@ -1661,7 +1767,7 @@ $('plekIn').addEventListener('click',e=>{
   if(ok){save.geld+=5;mv.goed++;if(!save.fq.includes(mv.lijst[mv.i]))save.fq.push(mv.lijst[mv.i])}bewaar();meter();
   const tip=FEITTIP[q[0]];
   const laatste=mv.i>=mv.lijst.length-1;
-  $('mfb').innerHTML=(ok?`<div class="terug goed"><b>Goed gezien</b>Mariken knikt. Er zit € 5 extra in je spaarpot.${tip?' '+esc(tip):''}</div>`:`<div class="terug mis"><b>Tip</b>Het goede antwoord is groen.${tip?' '+esc(tip):''} Deze vraag komt een andere keer terug.</div>`)
+  $('mfb').innerHTML=(ok?`<div class="terug goed"><b>Goed gezien</b>Mariken knikt. Er zit € 5 extra in je spaarpot.${tip?' '+esc(tip):''}</div>`:`<div class="terug mis"><b>Tip</b>${tip?esc(tip)+' ':''}Deze vraag komt een andere keer terug.</div>`)
    +(laatste?`<p class="sit">${mv.goed===2?'Twee goed! Mariken is onder de indruk.':'Na je volgende klus heeft Mariken nieuwe vragen.'}</p>`:'<button id="mVerder">Volgende vraag</button>');
   $('mfb').scrollIntoView({block:'nearest',behavior:'smooth'});return}
  if(e.target.id==='mVerder'&&mv){mv.i++;toonMvraag();return}
