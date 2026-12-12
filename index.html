@@ -113,6 +113,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .klus em{font-style:normal;color:var(--zacht);font-size:14px}
 .klus p{margin:4px 0 8px;font-size:15px}
 .klus.klaar{opacity:.6}
+.klus.opslot>b,.klus.opslot>em,.klus.opslot>p:not(.nodigTekst){opacity:.6}
 .klus.klaar b::after{content:" · opgelost";color:var(--or)}
 .klus button{min-height:38px;padding:4px 16px;font-size:15px}
 /* klus-scene */
@@ -197,6 +198,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #meter .geld{background:var(--or);color:var(--nacht);border-radius:99px;padding:0 10px;font-weight:700;margin-left:4px}
 .winkel h3{font-size:26px;margin:18px 0 2px}
 .item{display:flex;align-items:center;gap:10px;background:var(--vlak2);border-radius:18px;padding:8px 10px 8px 12px;margin-bottom:8px}
+.nodigTekst{color:#ffb347;font-weight:600;margin-top:4px}
 .item.nodig{background:#1d5566}
 .item .stip{width:26px;height:26px;border-radius:50%;flex:none;border:2px solid var(--pet)}
 .item span{flex:1;font-size:15px;line-height:1.25}
@@ -1593,7 +1595,7 @@ function openTel(){
  if(w){
   html+=`<p class="hfkop">Hoofdstuk ${h} · ${esc(w.n)}</p><p class="sub">${esc(w.h)}. Kies zelf welke klus je eerst doet.</p>`;
   const sl=opSlot();if(sl)html+=`<div class="klus spoedrij"><b>Eerst naar Gert</b><em>Werkplaats onder de Waalbrug</em><p>Voor ${esc(w.met)} heb je een ${esc(sl.n.toLowerCase())} nodig. Gert heeft er een voor je.</p><button data-gert="1">Rijd naar Gert</button></div>`;
-  html+=KLUS.filter(k=>k.w===h).map(k=>{const af=save.done.includes(k.id);return `<div class="klus ${af||sl?'klaar':''}"><b>${esc(k.naam)}</b><em>${esc(k.plek)}${k.kees?' · Kees-klus':''}</em><p>${esc(k.wie)}. "${esc(k.bel)}"</p>${af||sl?'':`<button data-k="${k.id}">${k.id===actief?'Hier ben ik mee bezig':'Deze pak ik'}</button>`}</div>`}).join('');
+  html+=KLUS.filter(k=>k.w===h).map(k=>{const af=save.done.includes(k.id);return `<div class="klus ${af?'klaar':sl?'opslot':''}"><b>${esc(k.naam)}</b><em>${esc(k.plek)}${k.kees?' · Kees-klus':''}</em><p>${esc(k.wie)}. "${esc(k.bel)}"</p>${sl&&!af?`<p class="nodigTekst">Hiervoor heb je de ${esc(sl.n.toLowerCase())} nodig. Die haal je bij Gert.</p>`:''}${af||sl?'':`<button data-k="${k.id}">${k.id===actief?'Hier ben ik mee bezig':'Deze pak ik'}</button>`}</div>`}).join('');
   const kk=kastKlaar();
   html+=`<div class="klus kastrij ${kk?'':'dicht'}"><b>Wijkkast ${esc(w.n)}</b><em>${esc(w.kast.straat)}</em><p>${kk?`Herken alle ${w.ids.length} symbolen van dit hoofdstuk, dan gaat de hele wijk aan.`:'Gaat open als alle drie de klussen klaar zijn.'}</p>${kk?'<button data-kast="1">Rijd naar de wijkkast</button>':''}</div>`;
  }else html+='<p class="sub">Heel Nijmegen brandt weer. Rijd lekker rond, of pimp je bus.</p>';
