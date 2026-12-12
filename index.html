@@ -183,7 +183,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #radio b{display:block;font:700 15px "Barlow Condensed";color:#006a7a;letter-spacing:.3px}
 #radio.aan{opacity:1}
 #radio::after{content:'';position:absolute;top:100%;left:var(--staart,40px);margin-left:-12px;border:12px solid transparent;border-top:18px solid #ccf8ff;border-bottom:0}
-#radio b::before{content:'\266A ';color:#fa6c00}
+#radio b::before{content:'\266A';color:#fa6c00;margin-right:8px}
 #ondertitel{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(4,32,43,.88);padding:6px 18px;border-radius:99px;font-size:15px;white-space:nowrap;opacity:0;transition:opacity .4s}
 #ondertitel.aan{opacity:1}
 #bzzt{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-6deg);font:700 clamp(48px,10vw,96px) "Barlow Condensed";color:var(--fel);opacity:0;transition:opacity .15s;pointer-events:none}
@@ -250,7 +250,6 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   <p>Een stroomstoot heeft Nijmegen platgelegd. Jij bent de enige monteur die nog wakker is. Rijd rond, kies je klussen en krijg de stad weer aan.</p>
   <p class="draaiHint">Speel liggend. Draai je telefoon een kwartslag, rechtop kun je niet spelen.</p>
   <div class="naamrij"><input id="naam" maxlength="20" enterkeyhint="go" placeholder="Je naam" autocomplete="off" aria-label="Je naam, zodat de mensen in de stad je kennen"><button id="go">Start je dienst</button></div>
-  <small>Proefversie 0.9.3. Nu met geluid, spoedklussen en een gereedschapskist.</small>
  </div>
 </div>
 
@@ -1249,7 +1248,10 @@ function licht(k,direct){
 const van={x:1885,y:212,a:1.26,v:0};
 let plekDoel=null,actief=null,keys={},joy=null,zoom=1.7,tijd=0,bezig=false;
 const dpr=Math.min(2,window.devicePixelRatio||1);
-function maat(){cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;zoom=Math.max(1.6,Math.min(2.8,Math.min(innerWidth,innerHeight)/165));if(M)maakMini()}
+// maat van het canvas zoals hij echt op het scherm staat (niet innerWidth: die klopt na draaien of op het beginscherm niet altijd, dan werd de kaart uitgerekt)
+let CW=0,CH=0;
+function maat(){CW=cv.clientWidth||innerWidth;CH=cv.clientHeight||innerHeight;cv.width=Math.round(CW*dpr);cv.height=Math.round(CH*dpr);zoom=Math.max(1.6,Math.min(2.8,Math.min(CW,CH)/165));if(M)maakMini()}
+addEventListener('orientationchange',()=>setTimeout(maat,300));
 addEventListener('resize',maat);maat();
 
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.key.toLowerCase()]=1;if(e.key.startsWith('Arrow'))e.preventDefault()});
@@ -1337,7 +1339,7 @@ function teken(){
   ctx.fillStyle=act?'#fa6c00':'#8a3a22';ctx.beginPath();ctx.arc(k.x,k.y,9*p,0,7);ctx.fill();
   ctx.fillStyle='#faf9f7';ctx.save();ctx.translate(k.x,k.y);ctx.scale(p*.62,p*.62);ctx.beginPath();ctx.moveTo(2,-9);ctx.lineTo(-5,2);ctx.lineTo(0,2);ctx.lineTo(-2,10);ctx.lineTo(5,-1);ctx.lineTo(0,-1);ctx.lineTo(2,-9);ctx.fill();ctx.restore()});
  // busje
- ctx.save();ctx.translate(van.x,van.y);ctx.rotate(van.a);
+ ctx.save();ctx.translate(van.x,van.y);ctx.rotate(van.a);ctx.scale(.72,.72);// busje even breed als een gewone straat
  const g=ctx.createLinearGradient(6,0,60,0);g.addColorStop(0,'rgba(255,240,200,.42)');g.addColorStop(1,'rgba(255,240,200,0)');
  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(6,-2);ctx.lineTo(60,-18);ctx.lineTo(60,18);ctx.lineTo(6,2);ctx.fill();
  ctx.fillStyle='rgba(0,10,16,.6)';ctx.beginPath();ctx.roundRect(-6.6,-2.8,15,8,2);ctx.fill();
@@ -1349,7 +1351,7 @@ function teken(){
  // pijl naar de actieve klus als die buiten beeld is
  const k=doelPunt();
  ctx.setTransform(dpr,0,0,dpr,0,0);
- if(k){const sx=(k.x-camx)*zoom,sy=(k.y-camy)*zoom,w=innerWidth,h=innerHeight;
+ if(k){const sx=(k.x-camx)*zoom,sy=(k.y-camy)*zoom,w=CW,h=CH;
   if(sx<0||sy<0||sx>w||sy>h){const a=Math.atan2(sy-h/2,sx-w/2),m=46,ex=Math.max(m,Math.min(w-m,w/2+Math.cos(a)*w)),ey0=Math.max(m+40,Math.min(h-m-20,h/2+Math.sin(a)*h)),ey=ex<mini.clientWidth+50?Math.min(ey0,h-mini.clientHeight-80):ey0;
    ctx.save();ctx.translate(ex,ey);ctx.rotate(a);ctx.fillStyle='#fa6c00';ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-8,-13);ctx.lineTo(-3,0);ctx.lineTo(-8,13);ctx.fill();ctx.restore();
    ctx.fillStyle='#f4f2ee';ctx.font='600 13px "Baloo 2",sans-serif';ctx.textAlign='center';ctx.fillText(Math.round(Math.hypot(k.x-van.x,k.y-van.y))+' m',ex,ey+30)}}
@@ -1451,7 +1453,7 @@ function openUitzicht(){
  uzLijst();tekenUitzicht();
 }
 let vorige=0;
-function lus(t){const dt=Math.min(.05,(t-vorige)/1000||0);vorige=t;tijd+=dt;if(M){stap(dt);teken()}requestAnimationFrame(lus)}
+function lus(t){if(cv.clientWidth!==CW||cv.clientHeight!==CH)maat();const dt=Math.min(.05,(t-vorige)/1000||0);vorige=t;tijd+=dt;if(M){stap(dt);teken()}requestAnimationFrame(lus)}
 
 // ============ HUD ============
 const $=id=>document.getElementById(id);

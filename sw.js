@@ -1,5 +1,5 @@
-// Nachtdienst offline-hulpje. Versie 20261212145124
-const C="nachtdienst-20261212145124";
+// Nachtdienst offline-hulpje. Versie 20261212150114
+const C="nachtdienst-20261212150114";
 const FILES=["./","index.html","kaart.json","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png","fonts/Baloo2.ttf","fonts/BarlowCondensed-Bold.ttf","fonts/BarlowCondensed-SemiBold.ttf"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting();});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim();});
