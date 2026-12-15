@@ -1119,8 +1119,10 @@ const busSvg=(kegel)=>(kegel?`<path d="M34 -6L200 -28V22Z" fill="${u('kegel')}"/
  +`<path d="M-14 -10l-5 8h4l-3 7l7-9h-4l3-6Z" fill="${GOUD2}" stroke="${P}" stroke-width=".8"/><circle cx="-20" cy="13" r="6" fill="${P}"/><circle cx="18" cy="13" r="6" fill="${P}"/><circle cx="-20" cy="13" r="2" fill="#9cc4c8"/><circle cx="18" cy="13" r="2" fill="#9cc4c8"/>`;
 function wolk(tekst,boos){
  const g0=document.querySelector('#plaat #wolk');if(!tekst){if(g0)g0.innerHTML='';return}
- const r=[''];for(const w of tekst.replace(/€ /g,'€ ').split(' ')){const t=r[r.length-1];if(t&&(t+' '+w).length>34)r.push(w);else r[r.length-1]=t?t+' '+w:w}
- const lang=Math.max(...r.map(l=>l.length)),w=Math.min(320,lang*7.6+34),h=16+r.length*19,x=Math.max(8,Math.min(792-w,RAAM.x-w/2)),y=Math.max(8,RAAM.y-h-26);
+ // op een smal scherm wordt het plaatje links en rechts afgesneden: het wolkje blijft binnen het zichtbare stuk
+ const pl=$('plaat'),vb=pl&&pl.clientHeight?Math.min(800,370*pl.clientWidth/pl.clientHeight):800,L0=400-vb/2+8,R0=400+vb/2-8,max=Math.max(14,Math.min(34,Math.floor((R0-L0-34)/7.6)));
+ const r=[''];for(const w of tekst.replace(/€ /g,'€ ').split(' ')){const t=r[r.length-1];if(t&&(t+' '+w).length>max)r.push(w);else r[r.length-1]=t?t+' '+w:w}
+ const lang=Math.max(...r.map(l=>l.length)),w=Math.min(320,R0-L0,lang*7.6+34),h=16+r.length*19,x=Math.max(L0,Math.min(R0-w,RAAM.x-w/2)),y=Math.max(8,RAAM.y-h-26);
  let s=`<path d="M${RAAM.x-8} ${y+h-2}L${RAAM.x} ${RAAM.y-2}L${RAAM.x+8} ${y+h-2}Z" fill="${CREME}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="15" fill="${CREME}"/><text x="${x+w/2}" y="${y+22}" text-anchor="middle" font-family="Baloo 2" font-size="14" fill="${PET}">${r.map((l,i)=>`<tspan x="${x+w/2}" dy="${i?19:0}">${esc(l)}</tspan>`).join('')}</text>`;
  if(boos)s+=`<text x="${RAAM.x+22}" y="${RAAM.y+8}" font-family="Barlow Condensed" font-weight="700" font-size="22" fill="#fa6c00">?!</text>`;
  const g=document.querySelector('#plaat #wolk');if(g)g.innerHTML=s;
