@@ -2283,8 +2283,8 @@ $('lijst').addEventListener('click',e=>{const b=e.target.closest('button[data-r]
 let rijT=0;
 setInterval(()=>{
  if(!speelt||bezig||document.querySelector('.laag.open')||bel.style.display==='block'||wacht)return;
- if(van.v>5)rijT++;
- const drempel={0:20,3:8,11:15}[save.f];
+ rijT++; // 2.2.1: tijd telt ook als je stilstaat of rondkijkt
+ const drempel={0:15,3:8,11:15}[save.f];
  if(save.w<=6&&drempel&&!opCursus()&&rijT>=drempel){rijT=0;volgendeBel()}
  // onderweg naar de klus: Kees blijft appen, en het wordt steeds erger (minder naarmate hij meer cursussen heeft)
  if(save.f===4&&van.v>5){save.rij=(save.rij||0)+1;const n=save.esc||0,max=Math.max(1,3-Math.floor(save.opl/2)),E=DATA[save.w].erger;
@@ -2318,7 +2318,7 @@ function herstel(terug){
  meter();
 }
 begin=function(terug){speelt=true;save.gestart=1;bewaar();checkDraai();
- setTimeout(()=>zeg(terug?`Welkom terug, ${naam()}. ${watNu()}`:'Sleep met je duim om te rijden. De stad brandt, de Vierdaagse komt eraan.'),700);
+ setTimeout(()=>zeg(terug?`Welkom terug, ${naam()}. ${watNu()}`:'Sleep met je duim om te rijden en kijk rustig rond. Zo meteen appt Kees.'),700);
  herstel(terug)};
 
 // aankomen bij een doel
