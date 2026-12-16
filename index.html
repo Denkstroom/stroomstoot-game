@@ -1463,11 +1463,17 @@ function maakMini(){
  c.lineCap='round';c.lineJoin='round';roadPaths.forEach(q=>{c.strokeStyle=q.w>=8?'#4f8a91':'#2f6d75';c.lineWidth=Math.max(5,q.w*.9);c.stroke(q.p)});
  miniBron=o;
 }
+// haakjes voor hoofdstuk 2: wat de kaart laat oplichten
+function kaartAan(b){return b.lit>0}
+function wijkGoud(id){return save.kast.includes(id)}
+function wijkNu(){return hw()}
+function kaartExtra(c,tf,s){}
 function tekenMini(){
  if(!miniBron)return;const mw=mini.width,mh=mini.height,k=MS*dpr;
  mctx.setTransform(1,0,0,1,0,0);mctx.fillStyle='#021620';mctx.fillRect(0,0,mw,mh);
  const ox=van.x*k-mw/2,oy=van.y*k-mh/2;mctx.drawImage(miniBron,-ox,-oy);
  const pt=(x,y)=>[x*k-ox,y*k-oy];
+ kaartExtra(mctx,pt,dpr*.7);
  const bs=beschikbaar();new Set([...alle(),...bs]).forEach(q=>{if(!save.done.includes(q.id)&&!bs.includes(q))return;const [x,y]=pt(q.x,q.y);if(save.done.includes(q.id)){const g=mctx.createRadialGradient(x,y,2,x,y,150*k);g.addColorStop(0,'rgba(255,179,71,.45)');g.addColorStop(1,'rgba(255,179,71,0)');mctx.fillStyle=g;mctx.fillRect(x-150*k,y-150*k,300*k,300*k);return}
   mctx.fillStyle=q.id===actief?'#fa6c00':'#8a3a22';mctx.beginPath();mctx.arc(x,y,(q.id===actief?6:4)*dpr,0,7);mctx.fill()});
  plekken().forEach(q=>{const [x,y]=pt(q.px,q.py);plekIcoon(mctx,q,x,y,.7*dpr)});
@@ -1507,10 +1513,11 @@ function tekenUitzicht(){
  c.lineCap='round';c.lineJoin='round';roadPaths.forEach(q=>{c.strokeStyle='#1a5262';c.lineWidth=Math.max(q.w,(uzZ>2?1.6:1.2)/f);c.stroke(q.p)});
  // alleen de gebouwen in beeld
  const x0=-ox/f,y0=-oy/f,x1=x0+W/f,y1=y0+H/f,gez=new Set();
- for(let gx=(x0/CELL|0)-1;gx<=(x1/CELL|0);gx++)for(let gy=(y0/CELL|0)-1;gy<=(y1/CELL|0);gy++){const l=grid[gx+','+gy];if(l)l.forEach(b=>{if(!gez.has(b)){gez.add(b);c.fillStyle=b.lit>0?b.lc:'#124556';c.fill(b.fill)}})}
+ for(let gx=(x0/CELL|0)-1;gx<=(x1/CELL|0);gx++)for(let gy=(y0/CELL|0)-1;gy<=(y1/CELL|0);gy++){const l=grid[gx+','+gy];if(l)l.forEach(b=>{if(!gez.has(b)){gez.add(b);c.fillStyle=kaartAan(b)?b.lc:'#124556';c.fill(b.fill)}})}
  // gekozen plek: de snelste route over de straten
  const d=uzDoel(),doel=d&&(d.k?{x:d.k.px,y:d.k.py}:{x:d.q.px,y:d.q.py}),rt=doel&&routeVan(veld(doel.x,doel.y),van.x,van.y);
  c.setTransform(dpr,0,0,dpr,0,0);
+ kaartExtra(c,tf,1);
  if(rt){c.strokeStyle='rgba(2,22,32,.8)';c.lineWidth=6;lijnRoute(c,rt.pts,tf);c.stroke();c.strokeStyle='#fa6c00';c.lineWidth=3;lijnRoute(c,rt.pts,tf);c.stroke()}
  // straatnamen als je inzoomt
  if(uzZ>=2.2){c.font='600 12px "Barlow Condensed",sans-serif';c.textAlign='center';c.fillStyle='rgba(204,248,255,.6)';const vk=[];
@@ -1518,7 +1525,7 @@ function tekenUitzicht(){
  // wijknamen; die tellen mee als bezet, zodat namen van plekken er niet onder vallen
  c.font='700 15px "Barlow Condensed",sans-serif';c.textAlign='center';
  const bezet=[];
- if(uzZ<3.5)WIJK.forEach(w=>{const aan=save.kast.includes(w.id),nu=w.id===hw(),t=w.id+' '+w.n.toUpperCase(),[X,Y]=tf(w.c[0],w.c[1]),tw=c.measureText(t).width;c.fillStyle=aan?'#ffd27a':nu?'#faf9f7':'rgba(156,196,200,.55)';c.fillText(t,X,Y+26);bezet.push([X-tw/2-2,Y+12,X+tw/2+2,Y+30])});
+ if(uzZ<3.5)WIJK.forEach(w=>{const aan=wijkGoud(w.id),nu=w.id===wijkNu(),t=w.id+' '+w.n.toUpperCase(),[X,Y]=tf(w.c[0],w.c[1]),tw=c.measureText(t).width;c.fillStyle=aan?'#ffd27a':nu?'#faf9f7':'rgba(156,196,200,.55)';c.fillText(t,X,Y+26);bezet.push([X-tw/2-2,Y+12,X+tw/2+2,Y+30])});
  const pts=[...beschikbaar().map(k=>({t:'k',id:k.id,n:k.naam,k,mx:k.x,my:k.y})),...plekken().map(q=>({t:'p',id:q.id,n:q.n,q,mx:q.px,my:q.py}))]
   .map(p=>{const [x,y]=tf(p.mx,p.my);return Object.assign(p,{x,y,ox:x,oy:y})}).filter(p=>zicht(p.x,p.y,20));
  const MIN=26;
