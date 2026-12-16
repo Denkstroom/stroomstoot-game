@@ -625,7 +625,7 @@ const KLUS=[
    ['De sensor schoonmaken, goed richten en testen.',1,'Opgelost! De deuren zoeven open en Gerrit geeft je een treinkaartje naar nergens.'],
    ['De sensor overbruggen, dan gaan ze open.',0,'Dan staan de deuren altijd open. In december. Gerrit bevriest.'],
    ['Een nieuwe deurmotor plaatsen en testen.',0,'De motor was helemaal niet kapot.']]}]},
- {id:'fiets',w:3,naam:'Fietsenstalling aan de singel',plek:'van Schaeck Mathonsingel',x:841,y:1169,px:841,py:1169,wie:'Student Noor',raam:'kat',bg:'',extra:'de helft van haar stroopwafel',boos:['Ik zie mijn fiets niet eens!','Au, mijn teen.','Nee joh.','Lekker dan.'],
+ {id:'fiets',w:3,naam:'Fietsenstalling aan de singel',plek:'van Schaeck Mathonsingel',x:817,y:1222,px:817,py:1222,wie:'Student Noor',raam:'kat',bg:'',extra:'de helft van haar stroopwafel',boos:['Ik zie mijn fiets niet eens!','Au, mijn teen.','Nee joh.','Lekker dan.'],
   bel:'In de fietsenstalling gaat het licht meteen weer uit. Ik zoek mijn fiets op de tast!',
   st:[
   {sit:'Noor drukt op de lichtknop. Het licht springt aan, en zodra ze loslaat is het weer donker.',v:'Wat is precies de storing?',o:[
@@ -1031,6 +1031,7 @@ save.snacks=save.snacks||(save.kroket?['kroket']:[]);delete save.kroket;save.pv=
 ['duspol','multimeter'].forEach(t=>{if(!save.heb.includes(t))save.heb.push(t)});
 save.bak=save.bak||{};save.spoed=save.spoed||null;save.spTel=save.spTel||0;save.naam=save.naam||'';
 const bewaar=()=>{try{localStorage.setItem('ssnacht2',JSON.stringify(save))}catch(e){}};
+/*H1*/if(save.h2&&!/[?&]h1\b/.test(location.search))location.replace('hoofdstuk2.html');/*/H1*/
 // 0.10.2: heb je al gespeeld? Dan geen intro meer en rijd je verder waar je was.
 const terugkomer=()=>!!(save.gestart||save.hfst||save.done.length);
 // ---- wijken ----
@@ -1246,6 +1247,8 @@ function bouwKaart(d){
  save.done.forEach(id=>{const k=klus(id);if(k)licht(k,true)});
  save.kast.forEach(id=>lichtWijk(id,true));
  maakMini();
+ // 0.10.4: stond je busje op een stuk weg dat onder een huis liep (nu weg)? Dan zet hem op de dichtste straat
+ const w0=dichtsteWeg(van.x,van.y);if(!w0){van.x=1885;van.y=212}else if(w0.dd>w0.hw){van.x=w0.px;van.y=w0.py}
 }
 function dichtsteWeg(x,y){
  let best=null,bd=1e9;
@@ -1398,6 +1401,8 @@ let RW=0,RH=0,rij=null;const velden=new Map();
 function bouwRooster(){
  RW=Math.ceil(M.w/RC);RH=Math.ceil(M.h/RC);const o=document.createElement('canvas');o.width=RW;o.height=RH;const c=o.getContext('2d');
  c.scale(1/RC,1/RC);c.lineCap='round';c.lineJoin='round';c.strokeStyle='#fff';roadPaths.forEach(q=>{c.lineWidth=q.w+2;c.stroke(q.p)});
+ // 0.10.4: huizen uitgummen, zodat de route nooit over een huis loopt (Irene, 2026-12-16)
+ c.globalCompositeOperation='destination-out';c.fillStyle='#000';M.b.forEach(a=>{c.beginPath();for(let i=0;i<a.length;i+=2)i?c.lineTo(a[i],a[i+1]):c.moveTo(a[i],a[i+1]);c.closePath();c.fill()});c.globalCompositeOperation='source-over';
  const px=c.getImageData(0,0,RW,RH).data;rij=new Uint8Array(RW*RH);for(let i=0;i<rij.length;i++)rij[i]=px[i*4+3]>=90?1:0;
 }
 function celBij(x,y){const cx=Math.round(x/RC),cy=Math.round(y/RC);
@@ -1568,19 +1573,42 @@ function belStraks(ms){clearTimeout(belT);belT=setTimeout(function probeer(){
 function volgendeBel(){
  const h=hw();
  if(h<=6&&save.hfst<h){toonHoofdstuk();return}
+ /*H1*/if(!save.yvInfo&&save.done.length&&save.hfst>=h){yvH2(false);return}/*/H1*/
  const sp=spoedK();if(sp&&!save.spoed.gebeld){save.spoed.gebeld=1;bewaar();toonBel(sp);return}
- if(h>6){bel.style.display='none';return}
+ if(h>6){/*H1*/yvH2(true);/*/H1*/return}
  if(opSlot()){toonGertBel();return}
  if(kastKlaar()){toonKastBel();return}
  toonBel(volgende());
 }
 function toonHoofdstuk(){
  const w=wijk(hw());save.hfst=w.id;bewaar();meter();
- bel.innerHTML=`<b>Yvonne van de centrale · Hoofdstuk ${w.id}</b><p>${esc(YV[w.id](naam()))}</p><p><strong>${esc(w.n)}, ${esc(w.h.toLowerCase())}.</strong> <span class="bintro">${esc(w.intro)}</span>${NIEUW[w.id]?' '+NIEUW[w.id]:''}</p><div class="rij"><button id="kom">Laat de klussen zien</button><button class="zacht" id="ander">Eerst rondrijden</button></div>`;
+ bel.innerHTML=`<b>Yvonne van de centrale · Wijk ${w.id}</b><p>${esc(YV[w.id](naam()))}</p><p><strong>${esc(w.n)}, ${esc(w.h.toLowerCase())}.</strong> <span class="bintro">${esc(w.intro)}</span>${NIEUW[w.id]?' '+NIEUW[w.id]:''}</p><div class="rij"><button id="kom">Laat de klussen zien</button><button class="zacht" id="ander">Eerst rondrijden</button></div>`;
  bel.style.display='block';verbergTip();
  $('kom').onclick=()=>{bel.style.display='none';opSlot()?toonGertBel():openTel()};
  $('ander').onclick=()=>{bel.style.display='none';toonTip()};
 }
+/*H1*/
+// 0.11: hoofdstuk 2 zit in dezelfde game. Yvonne belt als het zover is.
+function naarH2(){save.h2=1;bewaar();location.href='hoofdstuk2.html'}
+$('lijst').addEventListener('click',e=>{if(e.target.closest('[data-h2]'))naarH2()});
+function yvH2(klaar){
+ bel.innerHTML=`<b>Yvonne van de centrale belt</b><p>Je telefoon gaat. Neem je op?</p><div class="rij"><button id="kom">Opnemen</button><button class="zacht" id="ander">Niet opnemen</button></div>`;
+ bel.style.display='block';verbergTip();geluid.bel();
+ $('ander').onclick=()=>{bel.style.display='none';
+  if(klaar){zeg('Yvonne belt straks nog een keer.');belStraks(90000)}
+  else{save.yvInfo=1;bewaar();belStraks(15000)}};
+ $('kom').onclick=()=>{
+  if(klaar){
+   bel.innerHTML=`<b>Yvonne van de centrale</b><p>${esc(`Dacht je dat je klaar was, ${naam()}? Ik heb een nieuwe dienst voor je. En een stagiair.`)}</p><div class="rij"><button id="kom">Op naar hoofdstuk 2</button><button class="zacht" id="ander">Eerst nog even rondrijden</button></div>`;
+   $('kom').onclick=naarH2;
+   $('ander').onclick=()=>{bel.style.display='none';zeg('Hoofdstuk 2 staat klaar in je telefoon.');belStraks(90000)};
+  }else{
+   save.yvInfo=1;bewaar();
+   bel.innerHTML=`<b>Yvonne van de centrale</b><p>${esc(`Hoi ${naam()}, even een seintje. Als je straks klaar bent, heb ik nog een dienst en een stagiair voor je. Eerst de stad aan, hè.`)}</p><div class="rij"><button id="kom">Oké, Yvonne</button></div>`;
+   $('kom').onclick=()=>{bel.style.display='none';belStraks(15000)};
+  }};
+}
+/*/H1*/
 function naarGert(){plekDoel=PLEK.find(q=>q.id==='werk');actief=null;bel.style.display='none';$('telefoon').classList.remove('open')}
 function toonGertBel(){
  const g=opSlot(),w=wijk(hw());
@@ -1608,12 +1636,12 @@ function openTel(){
  const sp=spoedK(),kaart=k=>`<div class="klus ${k.spoed?'spoedrij':''}"><b>${esc(k.naam)}</b><em>${esc(k.plek)}${k.tool?' · vakklus':''}</em><p>${esc(k.wie)}. "${esc(k.bel)}"</p><button data-k="${k.id}">${k.id===actief?'Hier ben ik mee bezig':'Deze pak ik'}</button></div>`;
  if(sp)html+=`<p class="hfkop spoedkop">${sp.spoed&&save.spoed.onderhoud?'Onderhoud':'Spoed'}</p>`+kaart(sp);
  if(w){
-  html+=`<p class="hfkop">Hoofdstuk ${h} · ${esc(w.n)}</p><p class="sub">${esc(w.h)}. Kies zelf welke klus je eerst doet.</p>`;
+  html+=`<p class="hfkop">Wijk ${h} · ${esc(w.n)}</p><p class="sub">${esc(w.h)}. Kies zelf welke klus je eerst doet.</p>`;
   const sl=opSlot();if(sl)html+=`<div class="klus spoedrij"><b>Eerst naar Gert</b><em>Werkplaats onder de Waalbrug</em><p>Voor ${esc(w.met)} heb je een ${esc(sl.n.toLowerCase())} nodig. Gert heeft er een voor je.</p><button data-gert="1">Rijd naar Gert</button></div>`;
   html+=KLUS.filter(k=>k.w===h).map(k=>{const af=save.done.includes(k.id);return `<div class="klus ${af?'klaar':sl?'opslot':''}"><b>${esc(k.naam)}</b><em>${esc(k.plek)}${k.kees?' · Kees-klus':''}</em><p>${esc(k.wie)}. "${esc(k.bel)}"</p>${sl&&!af?`<p class="nodigTekst">Hiervoor heb je de ${esc(sl.n.toLowerCase())} nodig. Die haal je bij Gert.</p>`:''}${af||sl?'':`<button data-k="${k.id}">${k.id===actief?'Hier ben ik mee bezig':'Deze pak ik'}</button>`}</div>`}).join('');
   const kk=kastKlaar();
-  html+=`<div class="klus kastrij ${kk?'':'dicht'}"><b>Wijkkast ${esc(w.n)}</b><em>${esc(w.kast.straat)}</em><p>${kk?`Herken alle ${w.ids.length} symbolen van dit hoofdstuk, dan gaat de hele wijk aan.`:'Gaat open als alle drie de klussen klaar zijn.'}</p>${kk?'<button data-kast="1">Rijd naar de wijkkast</button>':''}</div>`;
- }else html+='<p class="sub">Heel Nijmegen brandt weer. Rijd lekker rond, of pimp je bus.</p>';
+  html+=`<div class="klus kastrij ${kk?'':'dicht'}"><b>Wijkkast ${esc(w.n)}</b><em>${esc(w.kast.straat)}</em><p>${kk?`Herken alle ${w.ids.length} symbolen van deze wijk, dan gaat de hele wijk aan.`:'Gaat open als alle drie de klussen klaar zijn.'}</p>${kk?'<button data-kast="1">Rijd naar de wijkkast</button>':''}</div>`;
+ }else html+='<p class="sub">Heel Nijmegen brandt weer. Rijd lekker rond, of pimp je bus.</p>'/*H1*/+'<div class="klus kastrij"><b>Hoofdstuk 2 · Kees in de leer</b><em>Yvonne heeft een nieuwe dienst</em><p>Over zes weken is de Vierdaagse. Jij krijgt er een stagiair bij.</p><button data-h2="1">Op naar hoofdstuk 2</button></div>'/*/H1*/;
  const vk=VAK.filter(v=>heb(v.tool)&&save.done.includes(v.van)&&!save.done.includes(v.id));
  html+=`<h3 class="wijkkop">Vakklussen</h3>`+(vk.length?vk.map(kaart).join(''):`<p class="sub">${GEREED.some(g=>heb(g.id))?'Geen vakklus open. Met nieuw gereedschap komen er meer.':'Geen vakklus open.'}</p>`);
  html+='<h3 class="wijkkop">'+(keesBekend()?'Wie is Kees?':'Wie is de man met de gele helm?')+'</h3><div class="wijken">'+KEES.map((s,i)=>`<span class="${save.kast.includes(i+1)?'aan':''}">${save.kast.includes(i+1)?esc(s.kop):'?'}</span>`).join('')+'</div>';
@@ -1659,7 +1687,7 @@ function openWerk(msg){
    :(h?'<button disabled>Zit erop</button>':(save.geld>=w.p?`<button data-w="${w.id}">Koop € ${w.p}</button>`:`<button disabled>€ ${w.p}</button>`));
   return `<div class="item">${w.k?`<i class="stip" style="background:${w.k}"></i>`:'<i class="stip" style="background:#fa6c00;border-radius:6px"></i>'}<span>${w.n}${w.u||w.win?`<small>${w.u||(!h?w.win:'')}</small>`:''}</span>${knop}</div>`}).join('');
  const sl=opSlot();
- const kist=GEREED.map(g=>{const h=heb(g.id),nu=sl&&sl.id===g.id,extra=g.start?' Zit sinds je eerste dienst in je bus.':g.hf?` Nodig voor hoofdstuk ${g.hf}, ${wijk(g.hf).n}.`:'';
+ const kist=GEREED.map(g=>{const h=heb(g.id),nu=sl&&sl.id===g.id,extra=g.start?' Zit sinds je eerste dienst in je bus.':g.hf?` Nodig voor wijk ${g.hf}, ${wijk(g.hf).n}.`:'';
   const knop=h?`<button disabled>${g.start?'In je bus':'In je kist'}</button>`:save.geld>=g.p?`<button data-g="${g.id}">Koop € ${g.p}</button>`:nu?`<button data-g="${g.id}">Neem mee voor € ${save.geld}</button>`:`<button disabled>€ ${g.p}</button>`;
   return `<div class="item${nu?' nodig':''}"><i class="stip" style="background:${nu?'#fa6c00':'#9cc4c8'};border-radius:6px"></i><span>${g.n}<small>${g.u}${extra}</small></span>${knop}</div>`}).join('');
  if(!msg&&sl)msg=GERT[sl.id]()+(save.geld<sl.p?` Je hebt maar € ${save.geld}? Geef maar, de stad moet aan.`:'');
@@ -1893,7 +1921,7 @@ function openKast(){
  K={id:'kast'+w.id,plek:'Wijkkast '+w.n,raam:'zwaai',bg:w.bg,boos:['Het is hier nog steeds donker, hoor.','Ik zie mijn hand niet voor ogen.','Zet je bril eens op, monteur.','Nou nou.','Mijn kat zit nog steeds in het donker.']};
  bezig=true;hier=null;plekKnop.style.display='none';
  $('plaat').innerHTML=plaat(K,false);
- $('paneel').innerHTML=`<div class="stapnaam">Wijkkast ${esc(w.n)}</div><p class="vraag">Hoofdstuk ${w.id} · ${esc(w.h)}</p><p class="sit">In deze kast zit elk onderdeel van dit hoofdstuk. Herken alle ${w.ids.length} symbolen, dan gaat de hele wijk in één keer aan. Bij elk symbool krijg je de ezelsbrug erbij.</p><button id="kastStart">Kast openen</button>`;
+ $('paneel').innerHTML=`<div class="stapnaam">Wijkkast ${esc(w.n)}</div><p class="vraag">Wijk ${w.id} · ${esc(w.h)}</p><p class="sit">In deze kast zit elk onderdeel van deze wijk. Herken alle ${w.ids.length} symbolen, dan gaat de hele wijk in één keer aan. Bij elk symbool krijg je de ezelsbrug erbij.</p><button id="kastStart">Kast openen</button>`;
  $('scene').classList.add('open');
 }
 function kastOpties(id){
@@ -1936,16 +1964,16 @@ function toonFeest(){
  const sp=KEES[w.id-1];$('feestSpoor').innerHTML=`<b>Spoor ${w.id} van 6 · ${esc(sp.kop)}</b>${esc(sp.t)}`;
  if(volgend){
   $('feestKop').textContent=`${w.met[0].toUpperCase()+w.met.slice(1)} brandt weer!`;
-  $('feestTekst').textContent=`Hoofdstuk ${w.id} is af. Je kent nu alle symbolen van ${w.h.toLowerCase()}. Op naar hoofdstuk ${volgend.id}, ${volgend.met}.`;
+  $('feestTekst').textContent=`Wijk ${w.id} is af. Je kent nu alle symbolen van ${w.h.toLowerCase()}. Op naar wijk ${volgend.id}, ${volgend.met}.`;
   $('feestDicht').textContent='Op naar de volgende wijk';
  }else{
-  $('feestKop').textContent='Heel Nijmegen brandt weer!';
-  $('feestTekst').textContent=`Zes wijken en alle 34 symbolen. Je kreeg ${save.klacht} ${save.klacht===1?'klacht':'klachten'}. Kees had er op deze avond honderdtwaalf. Goed gedaan, ${naam()}! In een volgende versie wacht de Vierdaagse. Daarvoor heb je een volle gereedschapskist nodig.`;
-  $('feestDicht').textContent='Lekker verder rondrijden';
+  $('feestKop').textContent='Hoofdstuk 1 is af!';
+  $('feestTekst').textContent=`Zes wijken en alle 34 symbolen. Je kreeg ${save.klacht} ${save.klacht===1?'klacht':'klachten'}. Kees had er op deze avond honderdtwaalf. Heel Nijmegen brandt weer. Goed gedaan, ${naam()}!`;
+  $('feestDicht').textContent='Verder';
  }
  $('feest').classList.add('open');
 }
-$('feestDicht').onclick=()=>{$('feest').classList.remove('open');belStraks(10000)};
+$('feestDicht').onclick=()=>{$('feest').classList.remove('open');belStraks(hw()>6?3500:10000)};
 
 // ============ START ============
 let speelt=false;
@@ -2009,6 +2037,7 @@ $('start').addEventListener('pointerdown',e=>{if(e.target.id!=='naam'&&e.target.
 $('go').onclick=()=>{document.activeElement&&document.activeElement.blur&&document.activeElement.blur();save.naam=$('naam').value.trim().slice(0,20);bewaar();$('naam').blur();$('start').classList.remove('open');
  if(terugkomer())begin(true);else startIntro()};
 if(terugkomer())$('go').textContent='Verder met je dienst';
+/*H1*/if(save.h2){const b=document.createElement('button');b.className='zacht';b.textContent='Terug naar hoofdstuk 2';b.style.marginLeft='8px';b.onclick=()=>{location.href='hoofdstuk2.html'};$('go').after(b)}/*/H1*/
 function begin(terug){speelt=true;save.gestart=1;bewaar();checkDraai();meter();
  setTimeout(()=>zeg(terug?`Welkom terug, ${naam()}. Je busje staat nog waar je hem liet. Zo meteen gaat je telefoon.`:'Sleep met je duim om te rijden en kijk rustig rond. Zo meteen gaat je telefoon.'),700);
  belStraks(terug?12000:20000)}
